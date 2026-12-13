@@ -1,0 +1,6 @@
+{
+  "appId": "mx.sopren.memo",
+  "appName": "Memo",
+  "webDir": "www",
+  "android": { "backgroundColor": "#111114" }
+}
