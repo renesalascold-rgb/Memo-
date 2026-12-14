@@ -45,7 +45,7 @@ button{cursor:pointer;border:0;background:none}
 label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
 input,textarea{width:100%;background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:12px 14px;outline:none}
 input:focus,textarea:focus{border-color:var(--acc)}
-textarea{min-height:46vh;resize:vertical;line-height:1.6}
+textarea{min-height:40vh;resize:vertical;line-height:1.6}
 .seg{display:flex;background:var(--sf);border:1px solid var(--line);border-radius:16px;padding:4px;gap:4px;margin-bottom:14px;position:sticky;top:0;z-index:5}
 .seg button{flex:1;min-height:40px;border-radius:12px;font-size:14px;font-weight:600;color:var(--mut)}
 .seg button.on{background:var(--acc);color:var(--onacc)}
@@ -80,6 +80,14 @@ textarea{min-height:46vh;resize:vertical;line-height:1.6}
 .chip{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--sf2);font-size:12px;font-weight:600;color:var(--mut)}
 .chip.due{background:rgb(245 184 61/.18);color:var(--acc)}
 .search{margin-bottom:14px}
+.top{margin-top:10px}
+.seg button{font-size:13px;padding:0 2px}
+.num{width:26px;height:26px;border-radius:9px;background:var(--sf2);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.otag{font:600 12px Sora;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
+.stage{padding:28px 20px 0;line-height:1.45;font-weight:500;max-width:900px;margin:0 auto;cursor:pointer}
+.stage .stg-t{font:700 .7em Sora;color:var(--mut);margin-bottom:1em}
+.stage .st{margin-bottom:1.1em}
+.stage .tag{font:600 .45em Sora;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:.2em}
 </style>
 </head>
 <body>
@@ -98,6 +106,7 @@ const buzz=()=>{try{Cap.Haptics&&Cap.Haptics.impact({style:'LIGHT'})}catch(e){}}
 document.documentElement.dataset.theme=S.theme;
 
 const I={
+ mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></svg>',
  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
  more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
@@ -112,17 +121,19 @@ function parse(text){
  const stanzas=[];let cur=null,n=0;
  for(const raw of String(text).replace(/\r/g,'').split('\n')){
   const l=raw.trim();
-  if(!l){cur=null;continue}
+  if(!l){if(cur&&cur.lines.length)cur=null;continue}
   if(!cur){cur={tag:'',lines:[]};stanzas.push(cur)}
   const m=l.match(/^[\[(]\s*([^\])]{1,30})\s*[\])]\s*:?$/)||l.match(/^(coro|estribillo|verso\s*\d*|puente|intro|outro|pre-?coro|final)\s*:?$/i);
-  if(m&&!cur.lines.length&&!cur.tag){cur.tag=m[1];continue}
+  if(m&&!cur.lines.length){cur.tag=m[1];continue}
   cur.lines.push({i:n++,s:l});
  }
+ for(let j=stanzas.length-1;j>=0;j--)if(!stanzas[j].lines.length)stanzas.splice(j,1);
  const lines=stanzas.flatMap(s=>s.lines);
  return{stanzas,lines};
 }
 const keyOf=(l)=>l.i+'|'+l.s.toLowerCase();
 function tokens(line){return line.split(/(\s+)/).filter(x=>x!=='').map(t=>{if(/^\s+$/.test(t))return{sp:t};const m=t.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u);return{a:m[1],w:m[2],b:m[3]}})}
+function initials(s){return tokens(s).map(t=>t.sp?t.sp:esc(t.a)+(t.w?esc(t.w[0])+'·'.repeat(Math.min(t.w.length-1,6)):'')+esc(t.b)).join('')}
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0)/4294967296}
 
 /* ---------- Repaso espaciado ---------- */
@@ -147,7 +158,7 @@ function preview(c,g){c=c||{ivl:0,ease:2.5,reps:0};if(g===1)return'1 min';if(c.r
 /* ---------- Navegación ---------- */
 let V={v:'home'},stack=[];
 function go(v){stack.push(V);V=v;render();scrollTo(0,0)}
-function back(){if(menuOpen){closeMenu();return true}if(!stack.length)return false;V=stack.pop();render();return true}
+function back(){stopStage();if(menuOpen){closeMenu();return true}if(!stack.length)return false;V=stack.pop();render();return true}
 try{Cap.App&&Cap.App.addListener('backButton',()=>{if(!back())Cap.App.exitApp()})}catch(e){}
 const song=()=>S.songs.find(s=>s.id===V.id);
 
@@ -160,6 +171,7 @@ function render(){
  else if(V.v==='song')a.innerHTML=songView();
  else if(V.v==='review')a.innerHTML=review();
  else if(V.v==='settings')a.innerHTML=settings();
+ else if(V.v==='stage')a.innerHTML=stage();
  bind();
 }
 
@@ -185,27 +197,30 @@ function home(){
 
 /* ---------- Agregar / editar ---------- */
 function edit(){
- const s=V.id?song():{title:'',artist:'',text:''};
+ const s=V.id?song():null;
+ const d=(S.draft&&S.draft.id===(V.id||null))?S.draft:{title:s?s.title:'',artist:s?s.artist||'':'',text:s?s.text:''};
  return`<div class="wrap">
- <div class="top"><button class="ib" data-a="back">${I.back}</button><h2>${V.id?'Editar':'Nueva canción'}</h2></div>
- <label>Título</label><input id="f-t" value="${esc(s.title)}" placeholder="Nombre de la canción">
- <label>Artista (opcional)</label><input id="f-a" value="${esc(s.artist||'')}" placeholder="Intérprete original">
- <label>Letra</label><textarea id="f-x" placeholder="Pega aquí la letra.&#10;&#10;Deja una línea vacía entre estrofas.&#10;Puedes marcar secciones con [Coro], [Verso 2]…">${esc(s.text)}</textarea>
- <p class="sm mut">Cada renglón se vuelve una tarjeta. Si cambias un verso, su avance empieza de nuevo.</p>
- <button class="btn pri full" data-a="saveSong">Guardar</button></div>`;
+ <div class="top"><button class="ib" data-a="back" aria-label="Atrás">${I.back}</button><h2>${V.id?'Editar':'Nueva canción'}</h2><button class="btn pri" style="min-height:44px;padding:0 16px" data-a="saveSong">Guardar</button></div>
+ <label for="f-t">Título</label><input id="f-t" data-draft value="${esc(d.title)}" placeholder="Nombre de la canción" autocomplete="off">
+ <label for="f-a">Artista (opcional)</label><input id="f-a" data-draft value="${esc(d.artist)}" placeholder="Intérprete original" autocomplete="off">
+ <div class="row" style="justify-content:space-between;margin:14px 0 6px"><label for="f-x" style="margin:0">Letra</label><button class="btn" style="min-height:38px;padding:0 14px;font-size:14px" data-a="pasteLyrics">Pegar copiada</button></div>
+ <textarea id="f-x" data-draft placeholder="Pega aquí la letra.&#10;&#10;Deja una línea vacía entre estrofas.&#10;Puedes marcar secciones con [Coro], [Verso 2]…">${esc(d.text)}</textarea>
+ <p class="sm mut">Se guarda un borrador mientras escribes. Si no pones título, se usa el primer verso.</p>
+ <button class="btn pri full" data-a="saveSong">Guardar canción</button></div>`;
 }
+let dT;function keepDraft(){const t=$('#f-t');if(!t)return;S.draft={id:V.id||null,title:t.value,artist:$('#f-a').value,text:$('#f-x').value};clearTimeout(dT);dT=setTimeout(save,300)}
 
 /* ---------- Canción ---------- */
-const MODES=[['read','Leer'],['hide','Ocultar'],['ini','Iniciales'],['cards','Tarjetas']];
+const MODES=[['read','Leer'],['hide','Ocultar'],['ini','Iniciales'],['order','Orden'],['cards','Tarjetas']];
 const LV=[0,.2,.4,.6,.8,1];
 let shown=new Set();
 function songView(){
  const s=song();if(!s){V={v:'home'};return home()}
  const m=V.mode||'read';
  let body='';
- if(m==='cards')body=cardsBody(s);else body=lyricsBody(s,m);
+ if(m==='cards')body=cardsBody(s);else if(m==='order')body=orderBody(s);else body=lyricsBody(s,m);
  return`<div class="wrap" style="padding-bottom:${m==='cards'?40:130}px">
- <div class="top"><button class="ib" data-a="back">${I.back}</button><h2>${esc(s.title)}</h2><button class="ib" data-a="songMenu">${I.more}</button></div>
+ <div class="top"><button class="ib" data-a="back">${I.back}</button><h2>${esc(s.title)}</h2><button class="ib" data-a="stage" aria-label="Modo escenario">${I.mic}</button><button class="ib" data-a="songMenu">${I.more}</button></div>
  <div class="seg">${MODES.map(([k,t])=>`<button class="${k===m?'on':''}" data-mode="${k}">${t}</button>`).join('')}</div>
  ${body}</div>${m==='hide'||m==='ini'?controls(s,m):''}`;
 }
@@ -238,12 +253,24 @@ function controls(s,m){
  </div></div>`;
 }
 
+/* ---------- Orden ---------- */
+function orderBody(s){
+ if(sess&&sess.sid===s.id&&sess.kind==='s')return cardFace();
+ const{stanzas}=parse(s.text);
+ return`<p class="sm mut" style="margin:0 0 12px">El orden de la canción: cómo empieza cada estrofa. Toca una para verla completa.</p>
+ <button class="btn pri full" data-a="startOrder" style="margin-bottom:14px" ${stanzas.length>1?'':'disabled'}>Practicar el orden</button>
+ ${stanzas.map((st,j)=>{const open=shown.has('st'+j)||V.all;
+  return`<button class="card" data-stz="${j}" style="display:block;width:100%;text-align:left;padding:14px 16px;margin-bottom:8px">
+  <div class="row" style="gap:10px"><span class="num">${j+1}</span><span class="otag">${esc(st.tag||'Estrofa')}</span><span class="sm mut" style="margin-left:auto">${st.lines.length} versos</span></div>
+  <div style="font-size:17px;line-height:1.6;margin-top:8px">${open?st.lines.map(l=>esc(l.s)).join('<br>'):`<span class="ini">${initials(st.lines[0].s)}</span>`}</div></button>`}).join('')}`;
+}
+
 /* ---------- Tarjetas ---------- */
 let sess=null;
 function startSession(list,label){sess={q:list,label,done:0,total:list.length,flip:false,hint:false};}
 function songQueue(s,learn){const cs=cardsOf(s);const due=cs.filter(x=>isDue(x.c));const nw=learn?cs.filter(x=>!x.c):[];return[...due,...nw].map(x=>({sid:s.id,i:x.l.i,k:x.k}))}
 function cardsBody(s){
- if(!sess||sess.sid!==s.id){
+ if(!sess||sess.sid!==s.id||sess.kind==='s'){
   const x=songStats(s);
   return`<div class="card"><h3 style="margin-bottom:6px">Tarjetas de repaso</h3>
   <p class="mut sm" style="margin:0 0 14px">Ves los versos anteriores y recuerdas el que sigue. Lo que te cuesta vuelve pronto; lo que ya sabes, cada vez más espaciado.</p>
@@ -257,6 +284,7 @@ function cardsBody(s){
 function cardFace(){
  const it=sess.q[0];
  if(!it)return`<div class="card fc" style="text-align:center"><h2 style="font-size:26px;margin-bottom:8px">¡Listo!</h2><p class="mut">${sess.total} tarjetas repasadas.</p><button class="btn pri" data-a="endSess" style="margin-top:8px">Terminar</button></div>`;
+ if(it.kind==='s')return orderFace(it);
  const s=S.songs.find(x=>x.id===it.sid);const{lines,stanzas}=parse(s.text);const l=lines[it.i];
  if(!l||keyOf(l)!==it.k){sess.q.shift();return cardFace()}
  const prev=lines.slice(Math.max(0,it.i-2),it.i);
@@ -265,7 +293,7 @@ function cardFace(){
  const p=sess.total?(sess.done/sess.total):0;
  let ans;
  if(sess.flip)ans=`<div class="ans">${esc(l.s)}</div>`;
- else if(sess.hint)ans=`<div class="ans ini">${tokens(l.s).map(t=>t.sp?t.sp:esc(t.a)+(t.w?esc(t.w[0])+'·'.repeat(Math.min(t.w.length-1,6)):'')+esc(t.b)).join('')}</div>`;
+ else if(sess.hint)ans=`<div class="ans ini">${initials(l.s)}</div>`;
  else ans=`<div class="ans" style="color:var(--mut)">¿?</div>`;
  return`${sess.label?`<div class="sm mut">${esc(sess.label)}</div>`:''}<div class="bar"><i style="width:${p*100}%"></i></div>
  <div class="card fc">
@@ -277,8 +305,19 @@ function cardFace(){
  :`<div class="row"><button class="btn" style="flex:1" data-a="hint" ${sess.hint?'disabled':''}>Pista</button><button class="btn pri" style="flex:2" data-a="flip">Mostrar</button></div>`}
  <p class="sm mut" style="text-align:center;margin-top:14px">${sess.q.length} por delante</p>`;
 }
+function orderFace(it){
+ const s=S.songs.find(x=>x.id===it.sid);const st=parse(s.text).stanzas;const cur=st[it.j];if(!cur){sess.q.shift();return cardFace()}
+ const prev=st[it.j-1];const p=sess.total?sess.done/sess.total:0;
+ const ans=sess.flip?`<div class="otag" style="margin-bottom:4px">${esc(cur.tag||'Estrofa '+(it.j+1))}</div><div class="ans">${esc(cur.lines[0].s)}</div>`:sess.hint?`<div class="ans ini">${initials(cur.lines[0].s)}</div>`:`<div class="ans" style="color:var(--mut)">¿?</div>`;
+ return`<div class="sm mut">Orden de la canción</div><div class="bar"><i style="width:${p*100}%"></i></div>
+ <div class="card fc"><div class="ctx">${prev?`<span class="otag">${esc(prev.tag||'Estrofa '+it.j)}</span><br>${esc(prev.lines[0].s)}`:'<i>Inicio de la canción</i>'}</div>
+ <div class="q">¿Cómo empieza la ${prev?'siguiente':'primera'} estrofa?</div>${ans}</div>
+ ${sess.flip?`<div class="grades" style="grid-template-columns:1fr 1fr"><button class="g1" data-g="1">Otra vez</button><button class="g3" data-g="3">La sabía</button></div>`
+ :`<div class="row"><button class="btn" style="flex:1" data-a="hint" ${sess.hint?'disabled':''}>Pista</button><button class="btn pri" style="flex:2" data-a="flip">Mostrar</button></div>`}
+ <p class="sm mut" style="text-align:center;margin-top:14px">${sess.q.length} por delante</p>`;
+}
 function doGrade(g){
- const it=sess.q.shift();const s=S.songs.find(x=>x.id===it.sid);grade(s,it.k,g);buzz();
+ const it=sess.q.shift();if(it.kind!=='s'){const s=S.songs.find(x=>x.id===it.sid);grade(s,it.k,g)}buzz();
  if(g===1)sess.q.splice(Math.min(sess.q.length,3),0,it);else sess.done++;
  sess.flip=false;sess.hint=false;render();
 }
@@ -288,11 +327,36 @@ function review(){
  return`<div class="wrap"><div class="top"><button class="ib" data-a="back">${I.back}</button><h2>Repaso de hoy</h2></div>${sess?cardFace():''}</div>`;
 }
 
+/* ---------- Escenario ---------- */
+let playing=false,lastT=0,acc=0;
+const stg=()=>S.stage||(S.stage={size:30,speed:4});
+function stage(){
+ const s=song();const{stanzas}=parse(s.text);const st=stg();
+ return`<div class="stage" style="font-size:${st.size}px"><div class="stg-t">${esc(s.title)}</div>
+ ${stanzas.map(x=>`<div class="st">${x.tag?`<div class="tag">${esc(x.tag)}</div>`:''}${x.lines.map(l=>`<div>${esc(l.s)}</div>`).join('')}</div>`).join('')}<div style="height:65vh"></div></div>
+ <div class="ctl"><div class="in">
+ <button class="ib" data-a="back" aria-label="Salir">${I.back}</button>
+ <button class="ib" data-a="fontDown" aria-label="Letra más chica" style="font-weight:700">A−</button><button class="ib" data-a="fontUp" aria-label="Letra más grande" style="font-weight:700">A+</button>
+ <button class="ib" data-a="spDown" aria-label="Más lento">${I.minus}</button><div class="lvl" style="flex:0 0 34px"><div class="sm mut" style="line-height:1">vel.</div>${st.speed}</div><button class="ib" data-a="spUp" aria-label="Más rápido">${I.plus}</button>
+ <button class="btn pri" data-a="play" style="flex:1;padding:0 10px">${playing?'Pausa':'Iniciar'}</button>
+ </div></div>`;
+}
+function tick(t){
+ if(!playing||V.v!=='stage')return;
+ if(lastT){acc+=stg().speed*9*(t-lastT)/1000;const n=Math.floor(acc);if(n){scrollBy(0,n);acc-=n}}
+ lastT=t;
+ if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){stopStage();render();return}
+ requestAnimationFrame(tick);
+}
+function startStage(){playing=true;lastT=0;acc=0;try{Cap.KeepAwake&&Cap.KeepAwake.keepAwake()}catch(e){}requestAnimationFrame(tick)}
+function stopStage(){if(!playing)return;playing=false;try{Cap.KeepAwake&&Cap.KeepAwake.allowSleep()}catch(e){}}
+function stageRender(){const y=scrollY;render();scrollTo(0,y)}
+
 /* ---------- Ajustes ---------- */
 function settings(){
  return`<div class="wrap"><div class="top"><button class="ib" data-a="back">${I.back}</button><h2>Ajustes</h2></div>
  <div class="card"><h3 style="margin-bottom:12px">Tema</h3><div class="seg" style="position:static;margin:0">
- <button class="${S.theme==='dark'?'on':''}" data-theme="dark">Oscuro</button><button class="${S.theme==='light'?'on':''}" data-theme="light">Claro</button></div></div>
+ <button class="${S.theme==='dark'?'on':''}" data-th="dark">Oscuro</button><button class="${S.theme==='light'?'on':''}" data-th="light">Claro</button></div></div>
  <div class="card"><h3 style="margin-bottom:6px">Respaldo</h3><p class="sm mut" style="margin:0 0 12px">Guarda tus canciones y tu avance como texto (por ejemplo en tus notas) y restáuralo si cambias de teléfono.</p>
  <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn" style="flex:1" data-a="exp">Copiar respaldo</button><button class="btn" style="flex:1" data-a="impShow">Restaurar</button></div>
  <div id="imp" hidden><textarea id="impx" style="min-height:140px;margin-top:12px" placeholder="Pega aquí el respaldo"></textarea><button class="btn pri full" data-a="imp" style="margin-top:8px">Restaurar respaldo</button></div></div>
@@ -308,13 +372,16 @@ async function copy(t){try{await navigator.clipboard.writeText(t);return true}ca
 
 /* ---------- Eventos ---------- */
 const A={
- back:()=>{sess=null;back()},
+ back:()=>{sess=null;if(V.v==='edit'&&S.draft&&(S.draft.text||S.draft.title).trim()){save();toast('Borrador guardado')}back()},
+ pasteLyrics:async()=>{let t='';try{if(Cap.Clipboard){const r=await Cap.Clipboard.read();t=r.value||''}else t=await navigator.clipboard.readText()}catch(e){}
+  if(!t.trim()){toast('No hay texto copiado');return}const x=$('#f-x');x.value=x.value.trim()?x.value.replace(/\s+$/,'')+'\n\n'+t:t;keepDraft();toast('Letra pegada')},
  settings:()=>go({v:'settings'}),
  new:()=>go({v:'edit'}),
  saveSong:()=>{
-  const t=$('#f-t').value.trim(),a=$('#f-a').value.trim(),x=$('#f-x').value.replace(/\s+$/,'');
-  if(!t){toast('Ponle un título');return}
-  if(!x.trim()){toast('Pega la letra');return}
+  let t=$('#f-t').value.trim();const a=$('#f-a').value.trim(),x=$('#f-x').value.replace(/\s+$/,'');
+  if(!x.trim()){toast('Pega o escribe la letra');$('#f-x').focus();return}
+  if(!t){const f=parse(x).lines[0];t=f?f.s.slice(0,40):'Sin título'}
+  delete S.draft;
   if(V.id){const s=song();Object.assign(s,{title:t,artist:a,text:x});const keys=new Set(parse(x).lines.map(keyOf));for(const k in s.cards)if(!keys.has(k))delete s.cards[k];save();back()}
   else{const s={id:uid(),title:t,artist:a,text:x,cards:{},hideLvl:1,seed:0,created:now()};S.songs.push(s);save();V=stack.pop()||{v:'home'};go({v:'song',id:s.id,mode:'read'})}
  },
@@ -325,6 +392,13 @@ const A={
  peek:()=>{V.all=!V.all;render()},
  resetShown:()=>{shown.clear();V.all=false;render()},
  startSong:()=>{const s=song();startSession(songQueue(s,true),'');sess.sid=s.id;render()},
+ stage:()=>{go({v:'stage',id:V.id})},
+ play:()=>{playing?stopStage():startStage();stageRender()},
+ fontUp:()=>{stg().size=Math.min(56,stg().size+3);save();stageRender()},
+ fontDown:()=>{stg().size=Math.max(18,stg().size-3);save();stageRender()},
+ spUp:()=>{stg().speed=Math.min(15,stg().speed+1);save();stageRender()},
+ spDown:()=>{stg().speed=Math.max(1,stg().speed-1);save();stageRender()},
+ startOrder:()=>{const s=song();const n=parse(s.text).stanzas.length;startSession([...Array(n).keys()].map(j=>({sid:s.id,kind:'s',j})),'');sess.sid=s.id;sess.kind='s';render()},
  startAll:()=>{const s=song();startSession(cardsOf(s).map(x=>({sid:s.id,i:x.l.i,k:x.k})),'Toda la canción, en orden');sess.sid=s.id;render()},
  reviewAll:()=>{const list=S.songs.flatMap(s=>songQueue(s,false));startSession(list,'');go({v:'review'})},
  flip:()=>{sess.flip=true;render()},
@@ -337,15 +411,18 @@ const A={
 function bind(){
  const a=$('#app');
  a.onclick=e=>{
-  const t=e.target.closest('[data-a],[data-open],[data-mode],[data-g],[data-w],[data-theme],[data-line]');if(!t)return;
+  if(V.v==='stage'&&e.target.closest('.stage')){A.play();return}
+  const t=e.target.closest('[data-a],[data-open],[data-mode],[data-g],[data-w],[data-th],[data-line],[data-stz]');if(!t||!a.contains(t))return;
   if(t.dataset.a)A[t.dataset.a]();
   else if(t.dataset.open){shown.clear();sess=null;go({v:'song',id:t.dataset.open,mode:'read'})}
   else if(t.dataset.mode){V.mode=t.dataset.mode;V.all=false;shown.clear();if(V.mode!=='cards')sess=null;render()}
   else if(t.dataset.g)doGrade(+t.dataset.g);
-  else if(t.dataset.theme){S.theme=t.dataset.theme;document.documentElement.dataset.theme=S.theme;save();render()}
+  else if(t.dataset.stz){const k='st'+t.dataset.stz;shown.has(k)?shown.delete(k):shown.add(k);render()}
+  else if(t.dataset.th){S.theme=t.dataset.th;document.documentElement.dataset.theme=S.theme;save();render()}
   else if(t.dataset.w){const k=t.dataset.w;shown.has(k)?shown.delete(k):shown.add(k);buzz();render()}
   else if(t.dataset.line){const ws=[...t.querySelectorAll('[data-w]')].map(x=>x.dataset.w);const all=ws.every(k=>shown.has(k));ws.forEach(k=>all?shown.delete(k):shown.add(k));render()}
  };
+ a.querySelectorAll('[data-draft]').forEach(el=>el.oninput=keepDraft);
  const qi=a.querySelector('[data-in=q]');if(qi)qi.oninput=()=>{q=qi.value;const p=qi.selectionStart;render();const n=$('[data-in=q]');n.focus();n.setSelectionRange(p,p)};
 }
 render();
