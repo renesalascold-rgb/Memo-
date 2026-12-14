@@ -80,6 +80,35 @@ textarea{min-height:40vh;resize:vertical;line-height:1.6}
 .chip{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--sf2);font-size:12px;font-weight:600;color:var(--mut)}
 .chip.due{background:rgb(245 184 61/.18);color:var(--acc)}
 .search{margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.stats b{display:block;font:700 22px Sora}.stats span{font-size:12px;color:var(--mut)}
+.week{display:flex;justify-content:space-between;margin-top:14px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mut)}
+.wd i{width:28px;height:28px;border-radius:10px;background:var(--sf2);display:block}
+.wd.on i{background:var(--acc);box-shadow:0 0 14px -2px var(--acc)}
+.wd.today span{color:var(--ink);font-weight:700}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.set:last-child{border-bottom:0;padding-bottom:0}
+.sw{width:52px;height:32px;border-radius:99px;background:var(--sf2);position:relative;flex:none;transition:background .2s}
+.sw i{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:99px;background:var(--mut);transition:transform .2s,background .2s}
+.sw.on{background:var(--acc)}.sw.on i{transform:translateX(20px);background:var(--onacc)}
+input[type=time]{padding:8px 12px;color-scheme:dark}
+:root[data-theme=light] input[type=time]{color-scheme:light}
+.btn,.ib,.song,.grades button,.seg button,.fab{transition:transform .12s,background .2s,box-shadow .2s}
+.btn:active:not(:disabled),.ib:active,.song:active,.grades button:active,.fab:active{transform:scale(.96)}
+.anim .wrap>*{animation:rise .28s ease both}
+.anim .wrap>*:nth-child(2){animation-delay:.03s}.anim .wrap>*:nth-child(3){animation-delay:.06s}.anim .wrap>*:nth-child(4){animation-delay:.09s}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pop{animation:pop .3s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+.rev{animation:pop .25s ease both}
+.toast{animation:toast .25s ease both}
+@keyframes toast{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+.hero{position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(var(--acc),transparent 70%);opacity:.12;pointer-events:none}
+.song .ring{transition:transform .2s}
+.fc{box-shadow:0 20px 40px -24px rgb(0 0 0/.7)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .top{margin-top:10px}
 .seg button{font-size:13px;padding:0 2px}
 .num{width:26px;height:26px;border-radius:9px;background:var(--sf2);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
@@ -102,7 +131,9 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const DAY=864e5,now=()=>Date.now();
 const uid=()=>Math.random().toString(36).slice(2,10);
 const Cap=window.Capacitor&&Capacitor.Plugins||{};
-const buzz=()=>{try{Cap.Haptics&&Cap.Haptics.impact({style:'LIGHT'})}catch(e){}};
+function H(k,v){if(S.vib===false||!Cap.Haptics)return;try{k==='i'?Cap.Haptics.impact({style:v}):k==='n'?Cap.Haptics.notification({type:v}):Cap.Haptics.vibrate({duration:v})}catch(e){}}
+const hap={tap:()=>H('i','LIGHT'),mid:()=>H('i','MEDIUM'),heavy:()=>H('i','HEAVY'),ok:()=>H('n','SUCCESS'),warn:()=>H('n','WARNING'),sel:()=>{if(S.vib===false||!Cap.Haptics)return;try{Cap.Haptics.selectionStart().then(()=>Cap.Haptics.selectionChanged()).then(()=>Cap.Haptics.selectionEnd()).catch(()=>{})}catch(e){}}};
+const buzz=hap.tap;
 document.documentElement.dataset.theme=S.theme;
 
 const I={
@@ -155,6 +186,32 @@ function grade(song,k,g){
 const fmtIvl=d=>d<1/24/60*2?'1 min':d<1?Math.round(d*24)+' h':d<30?Math.round(d)+' d':Math.round(d/30)+' m';
 function preview(c,g){c=c||{ivl:0,ease:2.5,reps:0};if(g===1)return'1 min';if(c.reps===0)return fmtIvl(g===2?.5:g===3?1:3);if(g===2)return fmtIvl(Math.max(1,c.ivl*1.2));if(g===3)return fmtIvl(Math.max(1,c.ivl*c.ease));return fmtIvl(Math.max(2,c.ivl*c.ease*1.3))}
 
+/* ---------- Racha ---------- */
+const dkey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+function markDay(){S.days=S.days||[];const k=dkey(now());if(!S.days.includes(k)){S.days.push(k);if(S.days.length>400)S.days.shift();save()}}
+function streak(){const d=new Set(S.days||[]);let n=0,t=now();if(!d.has(dkey(t)))t-=DAY;while(d.has(dkey(t))){n++;t-=DAY}return n}
+function week(){const d=new Set(S.days||[]);const L='DLMMJVS';return[...Array(7)].map((_,i)=>{const t=now()-(6-i)*DAY;return`<div class="wd ${d.has(dkey(t))?'on':''} ${i===6?'today':''}"><i></i><span>${L[new Date(t).getDay()]}</span></div>`}).join('')}
+
+/* ---------- Notificaciones ---------- */
+const LN=()=>Cap.LocalNotifications;
+async function scheduleNotifs(ask){
+ const N=LN();if(!N)return;
+ try{await N.cancel({notifications:[...Array(7)].map((_,i)=>({id:8100+i}))})}catch(e){}
+ const R=S.rem||{};if(!R.on)return;
+ try{if(ask){const p=await N.requestPermissions();if(p.display!=='granted'){toast('Activa las notificaciones de Memo en Ajustes del teléfono');return}}}catch(e){}
+ const[hh,mm]=(R.t||'19:00').split(':').map(Number);const list=[];
+ for(let i=0;i<7;i++){
+  const at=new Date();at.setHours(hh,mm,0,0);at.setDate(at.getDate()+i);if(at.getTime()<=now()+60e3)continue;
+  let due=0,nw=null;for(const sg of S.songs){for(const x of cardsOf(sg)){if(x.c&&x.c.due<=at.getTime())due++;else if(!x.c&&!nw)nw=sg.title}}
+  const st=streak();
+  const body=due?`Tienes ${due} verso${due>1?'s':''} por repasar.${st>1?` Llevas ${st} días seguidos.`:''}`:nw?`Aprende unos versos nuevos de “${nw}”.`:null;
+  if(body)list.push({id:8100+i,title:due?'Hora de repasar':'Sigue aprendiendo',body,schedule:{at,allowWhileIdle:true}});
+ }
+ if(list.length)try{await N.schedule({notifications:list})}catch(e){}
+}
+try{Cap.App&&Cap.App.addListener('appStateChange',x=>{if(!x.isActive)scheduleNotifs();else render()})}catch(e){}
+try{LN()&&LN().addListener('localNotificationActionPerformed',()=>{const d=S.songs.flatMap(sg=>songQueue(sg,false));if(d.length){stack=[{v:'home'}];startSession(d,'');V={v:'review'};render()}})}catch(e){}
+
 /* ---------- Navegación ---------- */
 let V={v:'home'},stack=[];
 function go(v){stack.push(V);V=v;render();scrollTo(0,0)}
@@ -162,10 +219,11 @@ function back(){stopStage();if(menuOpen){closeMenu();return true}if(!stack.lengt
 try{Cap.App&&Cap.App.addListener('backButton',()=>{if(!back())Cap.App.exitApp()})}catch(e){}
 const song=()=>S.songs.find(s=>s.id===V.id);
 
-function ring(p){const r=19,C=2*Math.PI*r;return`<svg class="ring" viewBox="0 0 46 46"><circle cx="23" cy="23" r="${r}" fill="none" stroke="var(--sf2)" stroke-width="5"/><circle cx="23" cy="23" r="${r}" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 23 23)"/><text x="23" y="27.5" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)" font-family="Inter">${Math.round(p*100)}</text></svg>`}
+function ring(p){const r=19,C=2*Math.PI*r;return`<svg class="ring" viewBox="0 0 46 46"><circle cx="23" cy="23" r="${r}" fill="none" stroke="var(--sf2)" stroke-width="5"/>${p>0?'':'<!--'}<circle cx="23" cy="23" r="${r}" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 23 23)"/>${p>0?'':'-->'}<text x="23" y="27.5" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)" font-family="Inter">${Math.round(p*100)}</text></svg>`}
 
+let lastView='';
 function render(){
- const a=$('#app');
+ const a=$('#app');const vk=V.v+'|'+(V.id||'')+'|'+(V.mode||'');a.classList.toggle('anim',vk!==lastView);lastView=vk;
  if(V.v==='home')a.innerHTML=home();
  else if(V.v==='edit')a.innerHTML=edit();
  else if(V.v==='song')a.innerHTML=songView();
@@ -186,7 +244,9 @@ function home(){
  ${S.songs.length?`<div class="card hero"><div class="row" style="justify-content:space-between;align-items:flex-end">
   <div><div class="mut sm">Versos por repasar hoy</div><div class="big">${due}</div></div>
   <button class="btn pri" data-a="reviewAll" ${due?'':'disabled'}>Repasar</button></div>
-  ${due?'':'<div class="sm mut" style="margin-top:10px">Todo al día. Abre una canción para seguir aprendiendo.</div>'}</div>
+  ${due?'':'<div class="sm mut" style="margin-top:10px">Todo al día. Abre una canción para seguir aprendiendo.</div>'}
+  <div class="stats"><div><b>${streak()}</b><span>días seguidos</span></div><div><b>${st.reduce((a,b)=>a+b.x.learned,0)}</b><span>versos dominados</span></div><div><b>${S.songs.length}</b><span>canciones</span></div></div>
+  <div class="week">${week()}</div></div>
   ${S.songs.length>5?`<input class="search" placeholder="Buscar canción" value="${esc(q)}" data-in="q">`:''}
   ${list.map(({s,x})=>`<button class="song" data-open="${s.id}">${ring(x.total?x.learned/x.total:0)}
    <div style="flex:1;min-width:0"><div class="ttl">${esc(s.title)}</div><div class="sm mut ttl">${esc(s.artist||'')}${s.artist?' · ':''}${x.total} versos</div></div>
@@ -292,7 +352,7 @@ function cardFace(){
  const c=s.cards[it.k];
  const p=sess.total?(sess.done/sess.total):0;
  let ans;
- if(sess.flip)ans=`<div class="ans">${esc(l.s)}</div>`;
+ if(sess.flip)ans=`<div class="ans pop">${esc(l.s)}</div>`;
  else if(sess.hint)ans=`<div class="ans ini">${initials(l.s)}</div>`;
  else ans=`<div class="ans" style="color:var(--mut)">¿?</div>`;
  return`${sess.label?`<div class="sm mut">${esc(sess.label)}</div>`:''}<div class="bar"><i style="width:${p*100}%"></i></div>
@@ -308,7 +368,7 @@ function cardFace(){
 function orderFace(it){
  const s=S.songs.find(x=>x.id===it.sid);const st=parse(s.text).stanzas;const cur=st[it.j];if(!cur){sess.q.shift();return cardFace()}
  const prev=st[it.j-1];const p=sess.total?sess.done/sess.total:0;
- const ans=sess.flip?`<div class="otag" style="margin-bottom:4px">${esc(cur.tag||'Estrofa '+(it.j+1))}</div><div class="ans">${esc(cur.lines[0].s)}</div>`:sess.hint?`<div class="ans ini">${initials(cur.lines[0].s)}</div>`:`<div class="ans" style="color:var(--mut)">¿?</div>`;
+ const ans=sess.flip?`<div class="pop"><div class="otag" style="margin-bottom:4px">${esc(cur.tag||'Estrofa '+(it.j+1))}</div><div class="ans">${esc(cur.lines[0].s)}</div></div>`:sess.hint?`<div class="ans ini">${initials(cur.lines[0].s)}</div>`:`<div class="ans" style="color:var(--mut)">¿?</div>`;
  return`<div class="sm mut">Orden de la canción</div><div class="bar"><i style="width:${p*100}%"></i></div>
  <div class="card fc"><div class="ctx">${prev?`<span class="otag">${esc(prev.tag||'Estrofa '+it.j)}</span><br>${esc(prev.lines[0].s)}`:'<i>Inicio de la canción</i>'}</div>
  <div class="q">¿Cómo empieza la ${prev?'siguiente':'primera'} estrofa?</div>${ans}</div>
@@ -317,8 +377,9 @@ function orderFace(it){
  <p class="sm mut" style="text-align:center;margin-top:14px">${sess.q.length} por delante</p>`;
 }
 function doGrade(g){
- const it=sess.q.shift();if(it.kind!=='s'){const s=S.songs.find(x=>x.id===it.sid);grade(s,it.k,g)}buzz();
+ const it=sess.q.shift();if(it.kind!=='s'){const s=S.songs.find(x=>x.id===it.sid);grade(s,it.k,g)}markDay();[0,hap.warn,hap.mid,hap.tap,hap.ok][g]();
  if(g===1)sess.q.splice(Math.min(sess.q.length,3),0,it);else sess.done++;
+ if(!sess.q.length){setTimeout(hap.ok,120);scheduleNotifs()}
  sess.flip=false;sess.hint=false;render();
 }
 
@@ -345,7 +406,7 @@ function tick(t){
  if(!playing||V.v!=='stage')return;
  if(lastT){acc+=stg().speed*9*(t-lastT)/1000;const n=Math.floor(acc);if(n){scrollBy(0,n);acc-=n}}
  lastT=t;
- if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){stopStage();render();return}
+ if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){stopStage();hap.ok();render();return}
  requestAnimationFrame(tick);
 }
 function startStage(){playing=true;lastT=0;acc=0;try{Cap.KeepAwake&&Cap.KeepAwake.keepAwake()}catch(e){}requestAnimationFrame(tick)}
@@ -357,6 +418,10 @@ function settings(){
  return`<div class="wrap"><div class="top"><button class="ib" data-a="back">${I.back}</button><h2>Ajustes</h2></div>
  <div class="card"><h3 style="margin-bottom:12px">Tema</h3><div class="seg" style="position:static;margin:0">
  <button class="${S.theme==='dark'?'on':''}" data-th="dark">Oscuro</button><button class="${S.theme==='light'?'on':''}" data-th="light">Claro</button></div></div>
+ <div class="card"><h3 style="margin-bottom:4px">Avisos</h3>
+ <div class="set"><div><div>Recordatorio diario</div><div class="sm mut">Te avisa cuántos versos te tocan</div></div><button class="sw ${S.rem&&S.rem.on?'on':''}" data-a="remToggle" aria-label="Recordatorio diario"><i></i></button></div>
+ ${S.rem&&S.rem.on?`<div class="set"><div>Hora</div><input type="time" id="remT" value="${(S.rem&&S.rem.t)||'19:00'}" style="width:auto"></div>`:''}
+ <div class="set"><div><div>Vibración</div><div class="sm mut">Al tocar, calificar y terminar</div></div><button class="sw ${S.vib===false?'':'on'}" data-a="vibToggle" aria-label="Vibración"><i></i></button></div></div>
  <div class="card"><h3 style="margin-bottom:6px">Respaldo</h3><p class="sm mut" style="margin:0 0 12px">Guarda tus canciones y tu avance como texto (por ejemplo en tus notas) y restáuralo si cambias de teléfono.</p>
  <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn" style="flex:1" data-a="exp">Copiar respaldo</button><button class="btn" style="flex:1" data-a="impShow">Restaurar</button></div>
  <div id="imp" hidden><textarea id="impx" style="min-height:140px;margin-top:12px" placeholder="Pega aquí el respaldo"></textarea><button class="btn pri full" data-a="imp" style="margin-top:8px">Restaurar respaldo</button></div></div>
@@ -381,27 +446,29 @@ const A={
   let t=$('#f-t').value.trim();const a=$('#f-a').value.trim(),x=$('#f-x').value.replace(/\s+$/,'');
   if(!x.trim()){toast('Pega o escribe la letra');$('#f-x').focus();return}
   if(!t){const f=parse(x).lines[0];t=f?f.s.slice(0,40):'Sin título'}
-  delete S.draft;
+  delete S.draft;hap.ok();
   if(V.id){const s=song();Object.assign(s,{title:t,artist:a,text:x});const keys=new Set(parse(x).lines.map(keyOf));for(const k in s.cards)if(!keys.has(k))delete s.cards[k];save();back()}
   else{const s={id:uid(),title:t,artist:a,text:x,cards:{},hideLvl:1,seed:0,created:now()};S.songs.push(s);save();V=stack.pop()||{v:'home'};go({v:'song',id:s.id,mode:'read'})}
  },
  songMenu:()=>{const s=song();menu([['Editar letra',()=>go({v:'edit',id:s.id})],['Copiar letra',async()=>toast(await copy(s.title+'\n\n'+s.text)?'Letra copiada':'No se pudo copiar')],['Reiniciar avance',()=>{if(confirm('¿Borrar el avance de "'+s.title+'"?')){s.cards={};save();render()}}],['Eliminar canción',()=>{if(confirm('¿Eliminar "'+s.title+'"?')){S.songs=S.songs.filter(x=>x!==s);save();sess=null;back()}},'danger']])},
- lvlUp:()=>{const s=song();s.hideLvl=Math.min(5,(s.hideLvl??1)+1);shown.clear();save();render()},
- lvlDown:()=>{const s=song();s.hideLvl=Math.max(0,(s.hideLvl??1)-1);shown.clear();save();render()},
- reshuffle:()=>{const s=song();s.seed=(s.seed||0)+1;shown.clear();save();render()},
+ lvlUp:()=>{hap.sel();const s=song();s.hideLvl=Math.min(5,(s.hideLvl??1)+1);shown.clear();save();render()},
+ lvlDown:()=>{hap.sel();const s=song();s.hideLvl=Math.max(0,(s.hideLvl??1)-1);shown.clear();save();render()},
+ reshuffle:()=>{hap.tap();const s=song();s.seed=(s.seed||0)+1;shown.clear();save();render()},
  peek:()=>{V.all=!V.all;render()},
  resetShown:()=>{shown.clear();V.all=false;render()},
  startSong:()=>{const s=song();startSession(songQueue(s,true),'');sess.sid=s.id;render()},
  stage:()=>{go({v:'stage',id:V.id})},
- play:()=>{playing?stopStage():startStage();stageRender()},
+ play:()=>{hap.mid();playing?stopStage():startStage();stageRender()},
  fontUp:()=>{stg().size=Math.min(56,stg().size+3);save();stageRender()},
  fontDown:()=>{stg().size=Math.max(18,stg().size-3);save();stageRender()},
  spUp:()=>{stg().speed=Math.min(15,stg().speed+1);save();stageRender()},
  spDown:()=>{stg().speed=Math.max(1,stg().speed-1);save();stageRender()},
+ remToggle:()=>{S.rem=S.rem||{t:'19:00'};S.rem.on=!S.rem.on;save();hap.sel();render();scheduleNotifs(true)},
+ vibToggle:()=>{S.vib=S.vib===false;save();render();hap.mid()},
  startOrder:()=>{const s=song();const n=parse(s.text).stanzas.length;startSession([...Array(n).keys()].map(j=>({sid:s.id,kind:'s',j})),'');sess.sid=s.id;sess.kind='s';render()},
  startAll:()=>{const s=song();startSession(cardsOf(s).map(x=>({sid:s.id,i:x.l.i,k:x.k})),'Toda la canción, en orden');sess.sid=s.id;render()},
  reviewAll:()=>{const list=S.songs.flatMap(s=>songQueue(s,false));startSession(list,'');go({v:'review'})},
- flip:()=>{sess.flip=true;render()},
+ flip:()=>{hap.tap();sess.flip=true;render()},
  hint:()=>{sess.hint=true;render()},
  endSess:()=>{sess=null;if(V.v==='review')back();else render()},
  exp:async()=>{toast(await copy(JSON.stringify({memo:1,...S}))?'Respaldo copiado':'No se pudo copiar')},
@@ -415,7 +482,7 @@ function bind(){
   const t=e.target.closest('[data-a],[data-open],[data-mode],[data-g],[data-w],[data-th],[data-line],[data-stz]');if(!t||!a.contains(t))return;
   if(t.dataset.a)A[t.dataset.a]();
   else if(t.dataset.open){shown.clear();sess=null;go({v:'song',id:t.dataset.open,mode:'read'})}
-  else if(t.dataset.mode){V.mode=t.dataset.mode;V.all=false;shown.clear();if(V.mode!=='cards')sess=null;render()}
+  else if(t.dataset.mode){hap.sel();V.mode=t.dataset.mode;V.all=false;shown.clear();if(V.mode!=='cards')sess=null;render()}
   else if(t.dataset.g)doGrade(+t.dataset.g);
   else if(t.dataset.stz){const k='st'+t.dataset.stz;shown.has(k)?shown.delete(k):shown.add(k);render()}
   else if(t.dataset.th){S.theme=t.dataset.th;document.documentElement.dataset.theme=S.theme;save();render()}
@@ -423,9 +490,10 @@ function bind(){
   else if(t.dataset.line){const ws=[...t.querySelectorAll('[data-w]')].map(x=>x.dataset.w);const all=ws.every(k=>shown.has(k));ws.forEach(k=>all?shown.delete(k):shown.add(k));render()}
  };
  a.querySelectorAll('[data-draft]').forEach(el=>el.oninput=keepDraft);
+ const rt=$('#remT');if(rt)rt.onchange=()=>{S.rem.t=rt.value||'19:00';save();scheduleNotifs();toast('Te aviso a las '+S.rem.t)};
  const qi=a.querySelector('[data-in=q]');if(qi)qi.oninput=()=>{q=qi.value;const p=qi.selectionStart;render();const n=$('[data-in=q]');n.focus();n.setSelectionRange(p,p)};
 }
-render();
+render();scheduleNotifs();
 </script>
 </body>
 </html>

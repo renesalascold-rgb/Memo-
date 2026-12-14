@@ -11,6 +11,9 @@ App Android para memorizar letras de canciones con repaso activo (active recall)
 
 Las letras se pegan como texto. Deja una línea vacía entre estrofas y marca secciones con `[Coro]`, `[Verso 2]`, etc.
 
+- **Avisos**: recordatorio diario a la hora que elijas con cuántos versos te tocan; racha de días y semana en Inicio.
+- **Vibración** al tocar, calificar y terminar (se puede apagar en Ajustes).
+
 ## Descargar el APK
 
 GitHub lo compila solo en cada cambio: pestaña **Actions** → la última ejecución con palomita verde → **Memo-apk** (viene en .zip).
