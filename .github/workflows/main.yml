@@ -37,9 +37,12 @@ jobs:
       - name: Crear proyecto Android
         run: npx cap add android
 
+      - name: Agregar widget de pantalla de inicio
+        run: python3 native/android/agregar_widget.py
+
       - name: Generar ícono y pantalla de inicio
         continue-on-error: true
-        run: npx capacitor-assets generate --android --iconBackgroundColor '#f5b83d' --iconBackgroundColorDark '#f5b83d' --splashBackgroundColor '#111114' --splashBackgroundColorDark '#111114'
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#e9b44c' --iconBackgroundColorDark '#e9b44c' --splashBackgroundColor '#150d0b' --splashBackgroundColorDark '#150d0b'
 
       - name: Copiar la app al proyecto
         run: npx cap sync android

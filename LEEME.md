@@ -9,6 +9,16 @@ App Android para memorizar letras de canciones con repaso activo (active recall)
 - **Escenario** (🎤): letra grande con desplazamiento automático; ajusta tamaño y velocidad, toca la letra para pausar. La pantalla no se apaga mientras corre.
 - **Tarjetas**: ves los versos anteriores y recuerdas el que sigue. Calificas Otra vez / Difícil / Bien / Fácil y el repaso se espacia solo (tipo Anki). En Inicio aparece el repaso del día de todas tus canciones.
 
+- **Juegos** (🎮): cuatro minijuegos de memoria con puntos, combos y récord por canción:
+  - *Arma el verso*: las palabras salen revueltas y las tocas en orden.
+  - *Memorama*: volteas discos y juntas el inicio de cada verso con su final.
+  - *Palabra perdida*: falta una palabra y eliges entre 4 contra el reloj.
+  - *Ordena las líneas*: una estrofa revuelta que acomodas en orden.
+  Los juegos cuentan para el repaso: lo que fallas vuelve antes a tus tarjetas, y acertar un verso pendiente cuenta como "Bien".
+- **XP y niveles**: ganas XP con tarjetas y juegos y subes de Aficionado a Leyenda.
+- **Widget** (4×2): versos por repasar, racha, botón Repasar y un verso del día con iniciales. Se agrega desde los widgets del teléfono.
+- **Diseño escenario retro**: marquesina con focos, telón, discos de vinil como progreso y boletos para cada canción. Temas *Teatro de noche* y *Cartel de día*.
+
 Las letras se pegan como texto. Deja una línea vacía entre estrofas y marca secciones con `[Coro]`, `[Verso 2]`, etc.
 
 - **Avisos**: recordatorio diario a la hora que elijas con cuántos versos te tocan; racha de días y semana en Inicio.
