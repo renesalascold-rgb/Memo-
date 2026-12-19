@@ -78,7 +78,8 @@ button{cursor:pointer;border:0;background:none}
 .chip{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--sf2);font-size:12px;font-weight:600;color:var(--mut);white-space:nowrap}
 .chip.due{background:var(--red);color:var(--cream)}
 .empty{text-align:center;padding:20px 10px}
-.empty svg{width:200px;height:200px;margin:0 auto 6px;display:block}
+.empty svg,.empty .eimg{width:220px;height:220px;margin:0 auto 6px;display:block}
+.empty .eimg{border-radius:50%;-webkit-mask-image:radial-gradient(circle,#000 58%,transparent 71%);mask-image:radial-gradient(circle,#000 58%,transparent 71%)}
 .fab{position:fixed;z-index:6;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;background:linear-gradient(#f5cc6e,#d99b2f);color:#2a1606;display:grid;place-items:center;box-shadow:inset 0 1px 0 rgb(255 255 255/.5),0 4px 0 #8a5a14,0 14px 30px -8px rgb(0 0 0/.7)}
 .fab svg{width:28px;height:28px}
 label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
@@ -149,6 +150,7 @@ input[type=time]{padding:8px 12px;color-scheme:dark}
 .games{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .poster{position:relative;text-align:left;padding:16px 14px 14px;border-radius:16px;background:linear-gradient(170deg,var(--hero1),var(--sf));border:2px solid #c9963a;box-shadow:inset 0 0 0 3px var(--sf),inset 0 0 0 4px #6b4a22;min-height:186px;display:flex;flex-direction:column}
 .poster:disabled{opacity:.45}
+.poster .pimg{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;margin-bottom:10px;box-shadow:0 0 0 1px #6b4a22}
 .poster .pic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:var(--cream);margin-bottom:10px;box-shadow:0 0 0 3px var(--sf),0 0 0 4px var(--red)}
 .poster .pic svg{width:24px;height:24px}
 .poster .pt{font:400 19px/1.1 Limelight,serif;margin-bottom:6px}
@@ -403,7 +405,7 @@ function home(){
   ${list.map(({s,x})=>`<button class="song" data-open="${s.id}">${vinyl(x.total?x.learned/x.total:0)}
    <div style="flex:1;min-width:0"><div class="ttl">${esc(s.title)}</div><div class="sm mut ttl">${esc(s.artist||'')}${s.artist?' · ':''}${x.total} versos</div></div>
    <div class="stub">${x.due?`<span class="chip due">${x.due}</span>`:x.newc?`<span class="chip">${x.newc} nuevos</span>`:`<span style="color:var(--acc);width:20px;height:20px;display:block">${I.play}</span>`}</div></button>`).join('')}`
- :`<div class="empty">${EMPTY_ART}<h2 style="font-size:26px;margin-bottom:8px">El escenario es tuyo</h2><p class="mut">Pega la letra de una canción y apréndela ocultando palabras, con iniciales, tarjetas de repaso y minijuegos.</p><button class="btn pri" data-a="new" style="margin-top:12px">Agregar canción</button></div>`}
+ :`<div class="empty"><img class="eimg" src="img/vacio.webp" alt=""><h2 style="font-size:26px;margin-bottom:8px">El escenario es tuyo</h2><p class="mut">Pega la letra de una canción y apréndela ocultando palabras, con iniciales, tarjetas de repaso y minijuegos.</p><button class="btn pri" data-a="new" style="margin-top:12px">Agregar canción</button></div>`}
  </div><button class="fab" data-a="new" aria-label="Agregar canción">${I.plus}</button>`;
 }
 
@@ -544,10 +546,10 @@ function review(){
 /* ---------- Minijuegos ---------- */
 let G=null;
 const GAMES=[
- {t:'arma',n:'Arma el verso',d:'Las palabras salen revueltas: tócalas en orden.',ic:'blocks'},
- {t:'memo',n:'Memorama',d:'Voltea discos y junta el inicio de cada verso con su final.',ic:'cards'},
- {t:'palabra',n:'Palabra perdida',d:'Falta una palabra. Elige la buena antes de que se acabe el tiempo.',ic:'blank'},
- {t:'orden',n:'Ordena las líneas',d:'Una estrofa revuelta: acomoda los versos como van.',ic:'list'}
+ {t:'arma',img:'img/j-arma.webp',n:'Arma el verso',d:'Las palabras salen revueltas: tócalas en orden.',ic:'blocks'},
+ {t:'memo',img:'img/j-memo.webp',n:'Memorama',d:'Voltea discos y junta el inicio de cada verso con su final.',ic:'cards'},
+ {t:'palabra',img:'img/j-palabra.webp',n:'Palabra perdida',d:'Falta una palabra. Elige la buena antes de que se acabe el tiempo.',ic:'blank'},
+ {t:'orden',img:'img/j-orden.webp',n:'Ordena las líneas',d:'Una estrofa revuelta: acomoda los versos como van.',ic:'list'}
 ];
 function pickLines(s,n,f){const b=x=>!x.c?2:isDue(x.c)?0:x.c.ivl<3?1:3;return shuffle(cardsOf(s).filter(x=>f(x.l))).sort((a,c)=>b(a)-b(c)).slice(0,n).map(x=>({i:x.l.i,k:x.k,s:x.l.s}))}
 function uniqLines(ls){const seen=new Set();return ls.filter(l=>{const t=l.s.toLowerCase();if(seen.has(t))return false;seen.add(t);return true})}
@@ -569,7 +571,7 @@ function gameAvail(s,t){
 function recOf(s,t){return((S.rec||{})[s.id]||{})[t]||0}
 function gamesBody(s){
  if(G&&G.sid===s.id)return G.end?gameResult(s):gameView(s);
- return`<div class="games">${GAMES.map(g=>{const ok=gameAvail(s,g.t),r=recOf(s,g.t);return`<button class="poster" data-game="${g.t}" ${ok?'':'disabled'}><div class="pic">${I[g.ic]}</div><div class="pt">${g.n}</div><div class="pd">${ok?g.d:'Esta letra es muy corta para este juego.'}</div><div class="pr">${r?'Récord · '+r:'Sin récord'}</div></button>`}).join('')}</div>
+ return`<div class="games">${GAMES.map(g=>{const ok=gameAvail(s,g.t),r=recOf(s,g.t);return`<button class="poster" data-game="${g.t}" ${ok?'':'disabled'}><img class="pimg" src="${g.img}" alt="" loading="lazy"><div class="pt">${g.n}</div><div class="pd">${ok?g.d:'Esta letra es muy corta para este juego.'}</div><div class="pr">${r?'Récord · '+r:'Sin récord'}</div></button>`}).join('')}</div>
  <p class="sm mut" style="text-align:center;margin-top:14px">Ganas XP al jugar. Lo que falles vuelve antes a tus tarjetas.</p>`;
 }
 const mult=()=>1+.25*Math.min(G.combo,4);
